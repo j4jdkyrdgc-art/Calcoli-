@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calcoli per elettricisti</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a8481a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calcoli">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{--bg:#f1f3f4;--card:#fff;--ink:#14202a;--mute:#5b6872;--line:#d5dbdf;--cu:#a8481a;--cu-bg:#f8e9df;--ok:#1b7a43;--bad:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18222a;--ink:#e8edf0;--mute:#98a6b0;--line:#2c3a44;--cu:#e08a58;--cu-bg:#2b1f18;--ok:#5cc489;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#18222a;--ink:#e8edf0;--mute:#98a6b0;--line:#2c3a44;--cu:#e08a58;--cu-bg:#2b1f18;--ok:#5cc489;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font:700 26px/1.1 "Barlow Semi Condensed",system-ui,sans-serif;margin:8px 0 14px}
+nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+nav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:999px;font:600 15px Barlow,system-ui,sans-serif}
+nav button[aria-selected="true"]{background:var(--cu);border-color:var(--cu);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+section{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+section.on{display:block}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500}
+input,select{width:100%;margin-top:4px;padding:10px;font:500 17px Barlow,system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.out{margin-top:14px;border-left:4px solid var(--cu);background:var(--cu-bg);padding:10px 14px;border-radius:0 8px 8px 0}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.row b{font:700 22px "Barlow Semi Condensed",system-ui,sans-serif}
+.row span{color:var(--mute)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:14px}
+h2{font:700 18px "Barlow Semi Condensed",system-ui,sans-serif;margin:18px 0 8px}
+.bd{display:inline-block;width:14px;height:34px;border-radius:3px;margin-right:5px;border:1px solid var(--line)}
+.bands{display:flex;align-items:center;margin:8px 0}
+.bands .gap{width:10px}
+.pv{display:grid;grid-template-columns:1fr 62px 80px 36px;gap:6px;margin-bottom:6px}
+.pv input{margin-top:0;padding:8px;font-size:15px}
+.pv button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font-size:18px}
+.add{margin-top:6px;padding:9px 14px;border:1px solid var(--cu);background:none;color:var(--cu);border-radius:8px;font:600 15px Barlow,system-ui,sans-serif}
+td:first-child{font:700 17px "Barlow Semi Condensed",system-ui,sans-serif;color:var(--cu)}
+</style>
+</head>
+<body>
+<main>
+<h1>Calcoli per elettricisti</h1>
+<nav role="tablist" id="tabs"></nav>
+
+<section id="t-ohm">
+<p class="hint">Inserisci due valori qualsiasi: calcolo gli altri.</p>
+<div class="grid">
+<label>Tensione V (V)<input id="o-v" inputmode="decimal"></label>
+<label>Corrente I (A)<input id="o-i" inputmode="decimal"></label>
+<label>Resistenza R (Ω)<input id="o-r" inputmode="decimal"></label>
+<label>Potenza P (W)<input id="o-p" inputmode="decimal"></label>
+</div>
+<div class="out" id="o-out"></div>
+</section>
+
+<section id="t-pot">
+<p class="hint">Da potenza a corrente e viceversa.</p>
+<div class="grid">
+<label>Sistema<select id="p-s"><option value="1">Monofase</option><option value="3">Trifase</option></select></label>
+<label>Direzione<select id="p-d"><option value="kw">kW → A</option><option value="a">A → kW</option></select></label>
+<label>Tensione (V)<input id="p-v" inputmode="decimal" value="230"></label>
+<label>cos φ<input id="p-c" inputmode="decimal" value="0,9"></label>
+<label style="grid-column:1/3"><span id="p-l">Potenza (kW)</span><input id="p-x" inputmode="decimal"></label>
+</div>
+<div class="out" id="p-out"></div>
+</section>
+
+<section id="t-cav">
+<p class="hint">Caduta di tensione e sezione minima del cavo.</p>
+<div class="grid">
+<label>Sistema<select id="c-s"><option value="2">Monofase</option><option value="3">Trifase</option></select></label>
+<label>Conduttore<select id="c-m"><option value="0.0225">Rame</option><option value="0.036">Alluminio</option></select></label>
+<label>Tensione (V)<input id="c-v" inputmode="decimal" value="230"></label>
+<label>cos φ<input id="c-c" inputmode="decimal" value="0,9"></label>
+<label>Corrente (A)<input id="c-i" inputmode="decimal"></label>
+<label>Lunghezza (m)<input id="c-l" inputmode="decimal"></label>
+<label>Sezione (mm²)<select id="c-q"></select></label>
+<label>Caduta max (%)<input id="c-p" inputmode="decimal" value="4"></label>
+</div>
+<div class="out" id="c-out"></div>
+<p class="note">Calcolo semplificato (reattanza trascurata, resistività a 70 °C). Non verifica la portata del cavo: controlla sempre con la CEI 64-8.</p>
+</section>
+
+<section id="t-con">
+<p class="hint">Scrivi un valore e scegli l’unità: vedi tutte le conversioni.</p>
+<div class="grid">
+<label>Valore<input id="v-x" inputmode="decimal"></label>
+<label>Unità<select id="v-u"><option value="1000">kW</option><option value="735.499">CV</option><option value="745.7">HP</option><option value="1">W</option><option value="1.163">kcal/h</option><option value="0.29307">BTU/h</option></select></label>
+</div>
+<div class="out" id="v-out"></div>
+</section>
+
+<section id="t-res">
+<h2 style="margin-top:0">Da colori a valore</h2>
+<div class="grid">
+<label>Fasce<select id="r-n"><option value="4">4 fasce</option><option value="5">5 fasce</option></select></label>
+<label>1ª cifra<select id="r-1"></select></label>
+<label>2ª cifra<select id="r-2"></select></label>
+<label id="r-3w" style="display:none">3ª cifra<select id="r-3"></select></label>
+<label>Moltiplicatore<select id="r-m"></select></label>
+<label>Tolleranza<select id="r-t"></select></label>
+</div>
+<div class="out" id="r-out"></div>
+<h2>Da valore a colori</h2>
+<div class="grid">
+<label>Valore<input id="r-v" inputmode="decimal" value="4,7"></label>
+<label>Unità<select id="r-u"><option value="1">Ω</option><option value="1000" selected>kΩ</option><option value="1000000">MΩ</option></select></label>
+</div>
+<div class="out" id="r-rev"></div>
+<h2>Valori standard</h2>
+<p class="hint">Serie E12 (±10%): 10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82.<br>Serie E24 (±5%): E12 più 11, 13, 16, 20, 24, 30, 36, 43, 51, 62, 75, 91.<br>Ogni valore si ripete moltiplicato per 10, 100, 1k e così via (es. 4,7 → 47 → 470 → 4,7 kΩ).</p>
+</section>
+
+<section id="t-cod">
+<h2 style="margin-top:0">Condensatori</h2>
+<p class="hint">Codice a 3 cifre, con lettera di tolleranza facoltativa (es. 104K).</p>
+<label>Codice<input id="k-c" value="104K" autocapitalize="characters"></label>
+<div class="out" id="k-out"></div>
+<h2>Resistenze SMD</h2>
+<p class="hint">Codice a 3 o 4 cifre. La R indica la virgola (es. 472, 4701, 4R7).</p>
+<label>Codice<input id="k-r" value="472" autocapitalize="characters"></label>
+<div class="out" id="k-rout"></div>
+<p class="note">I codici EIA-96 (due cifre e una lettera) non sono inclusi.</p>
+</section>
+
+<section id="t-por">
+<p class="hint">Portata indicativa del cavo in rame isolato PVC e interruttore da scegliere.</p>
+<div class="grid">
+<label>Posa<select id="z-p"><option value="A1">A1 – unipolari in tubo, in parete isolante</option><option value="A2">A2 – multipolare in tubo, in parete isolante</option><option value="B1">B1 – unipolari in tubo, su parete o incassato</option><option value="B2">B2 – multipolare in tubo o canale, su parete o incassato</option><option value="C">C – cavo fissato direttamente a parete</option><option value="E">E – multipolare in aria libera o su passerella forata</option><option value="D1">D1 – interrato in tubo o cunicolo</option><option value="D2">D2 – interrato direttamente nel terreno</option></select></label>
+<label>Sistema<select id="z-s"><option value="2">Monofase (2 conduttori)</option><option value="3">Trifase (3 conduttori)</option></select></label>
+<label>Sezione (mm²)<select id="z-q"></select></label>
+<label>Corrente d’impiego (A)<input id="z-i" inputmode="decimal"></label>
+<label>Temperatura (°C)<select id="z-t"></select></label>
+<label>Circuiti affiancati<select id="z-g"></select></label>
+</div>
+<div class="out" id="z-out"></div>
+<p class="note">Valori di riferimento IEC 60364-5-52 per rame PVC a 30 °C in aria e a 20 °C nel terreno (posa D). Posa D con resistività termica del terreno di 2,5 K·m/W. Sono applicate le correzioni per temperatura e circuiti affiancati (in tubo o canale); per la posa interrata il raggruppamento non è considerato. Verifica anche caduta di tensione e corto circuito, e controlla sempre CEI 64-8 e CEI-UNEL 35024/1.</p>
+</section>
+
+<section id="t-rif">
+<p class="hint">Condensatori per portare il cos φ al valore desiderato.</p>
+<div class="grid">
+<label>Sistema<select id="f-s"><option value="3">Trifase</option><option value="1">Monofase</option></select></label>
+<label>Tensione (V)<input id="f-v" value="400" inputmode="decimal"></label>
+<label>Potenza attiva (kW)<input id="f-p" inputmode="decimal"></label>
+<label>cos φ attuale<input id="f-a" value="0,75" inputmode="decimal"></label>
+<label>cos φ desiderato<input id="f-d" value="0,95" inputmode="decimal"></label>
+</div>
+<div class="out" id="f-out"></div>
+</section>
+
+<section id="t-luc">
+<p class="hint">Quante lampade servono per illuminare un ambiente.</p>
+<div class="grid">
+<label>Ambiente<select id="l-e"><option value="100">Scale, corridoi · 100 lux</option><option value="150">Magazzino · 150 lux</option><option value="200" selected>Soggiorno, bagno · 200 lux</option><option value="300">Cucina · 300 lux</option><option value="500">Ufficio · 500 lux</option></select></label>
+<label>Flusso lampada (lm)<input id="l-f" value="800" inputmode="decimal"></label>
+<label>Lunghezza (m)<input id="l-l" inputmode="decimal"></label>
+<label>Larghezza (m)<input id="l-w" inputmode="decimal"></label>
+</div>
+<div class="out" id="l-out"></div>
+<p class="note">Metodo del flusso luminoso con coefficiente di utilizzazione 0,5 e di manutenzione 0,8. I valori in lux sono indicativi.</p>
+</section>
+
+<section id="t-ip">
+<p class="hint">Scrivi un codice IP (es. IP44) per leggerne il significato.</p>
+<label>Codice IP<input id="i-c" value="IP44" autocapitalize="characters"></label>
+<div class="out" id="i-out"></div>
+<div style="overflow-x:auto" id="i-tab"></div>
+</section>
+
+<section id="t-mot">
+<p class="hint">Corrente nominale e di avviamento di un motore.</p>
+<div class="grid">
+<label>Sistema<select id="m-s"><option value="3">Trifase</option><option value="1">Monofase</option></select></label>
+<label>Tensione (V)<input id="m-v" value="400" inputmode="decimal"></label>
+<label>Potenza resa (kW)<input id="m-p" inputmode="decimal"></label>
+<label>cos φ<input id="m-c" value="0,85" inputmode="decimal"></label>
+<label>Rendimento<input id="m-e" value="0,9" inputmode="decimal"></label>
+</div>
+<div class="out" id="m-out"></div>
+<p class="note">Valori indicativi: contano sempre i dati di targa del motore.</p>
+</section>
+
+<section id="t-icc">
+<p class="hint">Stima della corrente di corto circuito trifase e potere di interruzione.</p>
+<div class="grid">
+<label>Trasformatore (kVA)<input id="s-s" value="630" inputmode="decimal"></label>
+<label>Tensione di corto circuito (%)<input id="s-u" value="4" inputmode="decimal"></label>
+<label>Tensione (V)<input id="s-v" value="400" inputmode="decimal"></label>
+<label>Lunghezza cavo (m)<input id="s-l" inputmode="decimal"></label>
+<label>Sezione cavo (mm²)<select id="s-q"></select></label>
+</div>
+<div class="out" id="s-out"></div>
+<p class="note">Stima con rete a monte infinita e cavo in rame (solo resistenza). Serve a un primo controllo, non al progetto.</p>
+</section>
+
+<section id="t-pre">
+<p class="hint">Voce, quantità e prezzo unitario in euro.</p>
+<div id="q-rows"></div>
+<button class="add" id="q-add">+ Aggiungi voce</button>
+<label style="margin-top:12px">IVA<select id="q-iva"><option value="22">22%</option><option value="10">10%</option></select></label>
+<div class="out" id="q-out"></div>
+</section>
+
+<section id="t-str">
+<h2 style="margin-top:0">Segnale analogico</h2>
+<p class="hint">Scrivi il segnale letto oppure il valore: calcolo l’altro.</p>
+<div class="grid">
+<label>Segnale<select id="a-t"><option value="4,20">4–20 mA</option><option value="0,20">0–20 mA</option><option value="0,10">0–10 V</option></select></label>
+<label>Inizio scala<input id="a-lo" value="0" inputmode="decimal"></label>
+<label>Fondo scala<input id="a-hi" value="100" inputmode="decimal"></label>
+<label>Segnale letto (mA o V)<input id="a-x" inputmode="decimal"></label>
+<label style="grid-column:1/3">Oppure valore misurato<input id="a-y" inputmode="decimal"></label>
+</div>
+<div class="out" id="a-out"></div>
+<h2>Temperatura</h2>
+<p class="hint">Scrivi in un campo: gli altri si aggiornano. Pt100 secondo IEC 60751.</p>
+<div class="grid">
+<label>°C<input id="t-c" inputmode="decimal"></label>
+<label>°F<input id="t-f" inputmode="decimal"></label>
+<label>K<input id="t-k" inputmode="decimal"></label>
+<label>Pt100 (Ω)<input id="t-r" inputmode="decimal"></label>
+</div>
+<h2>Portata gas: Nm³/h ↔ kg/h</h2>
+<div class="grid">
+<label>Gas<select id="g-g"></select></label>
+<label>Direzione<select id="g-d"><option value="k">Nm³/h → kg/h</option><option value="n">kg/h → Nm³/h</option></select></label>
+<label style="grid-column:1/3">Valore<input id="g-x" inputmode="decimal"></label>
+</div>
+<div class="out" id="g-out"></div>
+<p class="note">Condizioni normali: 0 °C e 1,01325 bar. Densità indicative: controlla la scheda del gas.</p>
+<h2>Pressione</h2>
+<div class="grid">
+<label>Valore<input id="b-x" inputmode="decimal"></label>
+<label>Unità<select id="b-u"></select></label>
+</div>
+<div class="out" id="b-out"></div>
+<h2>Livello da pressione</h2>
+<p class="hint">Per un trasmettitore di pressione montato sul fondo del serbatoio.</p>
+<div class="grid">
+<label>Liquido<select id="h-f"></select></label>
+<label>Direzione<select id="h-d"><option value="h">mbar → m</option><option value="p">m → mbar</option></select></label>
+<label style="grid-column:1/3">Valore<input id="h-x" inputmode="decimal"></label>
+</div>
+<div class="out" id="h-out"></div>
+</section>
+
+<section id="t-gui">
+<p class="hint">Basi per scegliere e usare gli strumenti.</p>
+<div id="u-tab"></div>
+<p class="note">Interventi sugli impianti solo da personale abilitato, seguendo le procedure di sicurezza e il manuale dello strumento.</p>
+</section>
+
+<section id="t-pin">
+<p class="hint">Scegli il connettore o il tipo di cavo.</p>
+<label>Connettore<select id="n-s"></select></label>
+<div style="overflow-x:auto"><div id="n-out"></div></div>
+</section>
+
+<p class="note">I risultati sono indicativi e non sostituiscono il progetto di un tecnico abilitato.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
+const fmt=(x,d=2)=>x.toLocaleString('it-IT',{maximumFractionDigits:d});
+const row=(l,v,u)=>`<div class="row"><span>${l}</span><b>${v}${u?' '+u:''}</b></div>`;
+const msg=t=>`<span style="color:var(--mute)">${t}</span>`;
+
+const tabs=[['ohm','Ohm'],['pot','Potenza'],['cav','Cavo'],['con','Conversioni'],['pin','Piedinature'],['res','Resistenze'],['cod','Codici'],['por','Portata'],['rif','Rifasamento'],['luc','Luci'],['ip','IP'],['mot','Motori'],['icc','Corto circuito'],['pre','Preventivo'],['str','Strumenti'],['gui','Guida misure']];
+tabs.forEach(([id,n],k)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.onclick=()=>show(id);b.dataset.id=id;$('tabs').appendChild(b)});
+function show(id){tabs.forEach(([t])=>$('t-'+t).classList.toggle('on',t===id));
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.id===id))}
+show('ohm');
+
+function ohm(){let V=num($('o-v').value),I=num($('o-i').value),R=num($('o-r').value),P=num($('o-p').value);
+const n=[V,I,R,P].filter(x=>x!==null).length;
+if(n<2)return $('o-out').innerHTML=msg('Inserisci almeno due valori.');
+if([V,I,R,P].some(x=>x!==null&&x<=0))return $('o-out').innerHTML=msg('I valori devono essere maggiori di zero.');
+if(V!==null&&I!==null){R=V/I;P=V*I}
+else if(V!==null&&R!==null){I=V/R;P=V*V/R}
+else if(V!==null&&P!==null){I=P/V;R=V*V/P}
+else if(I!==null&&R!==null){V=I*R;P=I*I*R}
+else if(I!==null&&P!==null){V=P/I;R=P/(I*I)}
+else{V=Math.sqrt(P*R);I=Math.sqrt(P/R)}
+$('o-out').innerHTML=row('Tensione',fmt(V),'V')+row('Corrente',fmt(I,3),'A')+row('Resistenza',fmt(R),'Ω')+row('Potenza',fmt(P),'W')}
+
+function pot(){const k=$('p-s').value==='3'?Math.sqrt(3):1,V=num($('p-v').value),c=num($('p-c').value),x=num($('p-x').value),d=$('p-d').value;
+$('p-l').textContent=d==='kw'?'Potenza (kW)':'Corrente (A)';
+if(!V||!c||!x||c<=0||c>1)return $('p-out').innerHTML=msg('Inserisci tensione, cos φ (da 0 a 1) e valore.');
+let I,P;if(d==='kw'){P=x*1000;I=P/(k*V*c)}else{I=x;P=k*V*I*c}
+const S=k*V*I/1000,Q=S*Math.sqrt(1-c*c);
+$('p-out').innerHTML=(d==='kw'?row('Corrente',fmt(I),'A'):row('Potenza attiva',fmt(P/1000,3),'kW'))+row('Potenza apparente',fmt(S,3),'kVA')+row('Potenza reattiva',fmt(Q,3),'kVAR')}
+
+const std=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
+$('c-q').innerHTML=std.map(s=>`<option value="${s}">${String(s).replace('.',',')}</option>`).join('');$('c-q').value=2.5;
+function cav(){const k=+$('c-s').value==3?Math.sqrt(3):2,rho=+$('c-m').value,V=num($('c-v').value),c=num($('c-c').value),I=num($('c-i').value),L=num($('c-l').value),S=+$('c-q').value,pm=num($('c-p').value);
+if(!V||!c||!I||!L||!pm||c>1)return $('c-out').innerHTML=msg('Inserisci tensione, cos φ, corrente, lunghezza e caduta massima.');
+const dv=k*I*L*rho*c/S,pc=dv/V*100,ok=pc<=pm;
+const smin=k*I*L*rho*c/(V*pm/100),com=std.find(s=>s>=smin);
+$('c-out').innerHTML=row('Caduta di tensione',fmt(dv),'V')+row('Caduta percentuale',fmt(pc)+'%','')+
+`<div class="row"><span>Con ${String(S).replace('.',',')} mm²</span><b class="${ok?'ok':'bad'}">${ok?'Entro il limite':'Oltre il limite'}</b></div>`+
+row('Sezione minima calcolata',fmt(smin),'mm²')+row('Sezione commerciale',com?String(com).replace('.',','):'oltre 240','mm²')}
+
+function con(){const x=num($('v-x').value),u=+$('v-u').value;
+if(x===null)return $('v-out').innerHTML=msg('Inserisci un valore.');
+const W=x*u;
+$('v-out').innerHTML=row('kW',fmt(W/1000,4))+row('CV',fmt(W/735.499,4))+row('HP',fmt(W/745.7,4))+row('W',fmt(W,2))+row('kcal/h',fmt(W/1.163,2))+row('BTU/h',fmt(W/0.29307,2))}
+
+const C=[['nero','#111111'],['marrone','#6b3e1f'],['rosso','#d42a20'],['arancio','#f08a1c'],['giallo','#f2d21b'],['verde','#2e9a4a'],['blu','#2a5bd7'],['viola','#8a3fc2'],['grigio','#8d9399'],['bianco','#f4f4f4']];
+const MS={'-2':['argento','#c3c7cb','×0,01'],'-1':['oro','#c9a227','×0,1']};
+const ML=['×1','×10','×100','×1k','×10k','×100k','×1M','×10M','×100M','×1G'];
+const cn=e=>e>=0?C[e]:MS[e];
+const TL=[['oro','#c9a227',5],['argento','#c3c7cb',10],['marrone','#6b3e1f',1],['rosso','#d42a20',2],['verde','#2e9a4a',0.5],['blu','#2a5bd7',0.25],['viola','#8a3fc2',0.1],['grigio','#8d9399',0.05]];
+const bar=c=>`<i class="bd" style="background:${c}"></i>`;
+const fmtR=v=>v>=1e6?fmt(v/1e6,3)+' MΩ':v>=1e3?fmt(v/1e3,3)+' kΩ':fmt(v,3)+' Ω';
+['r-1','r-2','r-3'].forEach(id=>$(id).innerHTML=C.map((c,i)=>`<option value="${i}">${c[0]} (${i})</option>`).join(''));
+$('r-m').innerHTML=[-2,-1,0,1,2,3,4,5,6,7,8,9].map(e=>`<option value="${e}">${cn(e)[0]} ${e>=0?ML[e]:MS[e][2]}</option>`).join('');
+$('r-t').innerHTML=TL.map((t,i)=>`<option value="${i}">${t[0]} ±${String(t[2]).replace('.',',')}%</option>`).join('');
+$('r-1').value=4;$('r-2').value=7;$('r-3').value=0;$('r-m').value=2;
+function res(){const n=+$('r-n').value;$('r-3w').style.display=n===5?'':'none';
+const d=[$('r-1').value,$('r-2').value];if(n===5)d.push($('r-3').value);
+const e=+$('r-m').value,t=TL[+$('r-t').value],v=+d.join('')*Math.pow(10,e);
+const b=d.map(i=>bar(C[+i][1])).join('')+bar(cn(e)[1])+'<span class="gap"></span>'+bar(t[1]);
+$('r-out').innerHTML=`<div class="bands">${b}</div>`+row('Valore',fmtR(v))+row('Tolleranza','±'+fmt(t[2],2)+'%')+row('Intervallo',fmtR(v*(1-t[2]/100))+' – '+fmtR(v*(1+t[2]/100)))}
+function bds(v,n){let e=Math.floor(Math.log10(v))-(n-1),d=Math.round(v/Math.pow(10,e));if(d>=Math.pow(10,n)){d=Math.round(d/10);e++}
+if(e<-2||e>9)return null;const s=String(d).padStart(n,'0').split('').map(k=>C[+k]);const m=cn(e);
+return{html:`<div class="bands">${s.map(c=>bar(c[1])).join('')}${bar(m[1])}</div>`,txt:s.map(c=>c[0]).concat([m[0]]).join(' – '),exact:Math.abs(d*Math.pow(10,e)-v)/v<1e-9}}
+function rev(){const x=num($('r-v').value),v=x*(+$('r-u').value);
+if(!x||x<=0)return $('r-rev').innerHTML=msg('Inserisci un valore maggiore di zero.');
+const a=bds(v,2),b=bds(v,3);if(!a)return $('r-rev').innerHTML=msg('Valore fuori campo: da 0,10 Ω a circa 99 GΩ.');
+$('r-rev').innerHTML=`<div class="row"><span>4 fasce${a.exact?'':' (approssimato)'}</span></div>${a.html}<div>${a.txt}</div><div class="row" style="margin-top:8px"><span>5 fasce${b&&b.exact?'':' (approssimato)'}</span></div>${b?b.html+'<div>'+b.txt+'</div>':''}<p class="note">Aggiungi in fondo la fascia di tolleranza (oro ±5%, argento ±10%, marrone ±1%).</p>`}
+['t-res'].forEach(id=>{document.querySelectorAll('#'+id+' select').forEach(e=>e.addEventListener('input',()=>{res();rev()}));$('r-v').addEventListener('input',rev)});res();rev();
+const TOLC={B:'±0,1 pF',C:'±0,25 pF',D:'±0,5 pF',F:'±1%',G:'±2%',J:'±5%',K:'±10%',M:'±20%',Z:'+80% / −20%'};
+function cap(){const m=$('k-c').value.trim().toUpperCase().match(/^(\d)(\d)(\d)([A-Z])?$/);
+if(!m)return $('k-out').innerHTML=msg('Inserisci 3 cifre, con lettera facoltativa (es. 104K).');
+const mu=m[3]==='8'?0.01:m[3]==='9'?0.1:Math.pow(10,+m[3]),pF=+(m[1]+m[2])*mu;
+$('k-out').innerHTML=row('Picofarad',fmt(pF,3),'pF')+row('Nanofarad',fmt(pF/1e3,4),'nF')+row('Microfarad',fmt(pF/1e6,6),'µF')+(m[4]?row('Tolleranza',TOLC[m[4]]||'non riconosciuta',''):'')}
+function smd(){const s=$('k-r').value.trim().toUpperCase();let v;
+if(/^\d*R\d*$/.test(s)&&s.length>=2)v=parseFloat(s.replace('R','.'));
+else if(/^\d{3}$/.test(s))v=+s.slice(0,2)*Math.pow(10,+s[2]);
+else if(/^\d{4}$/.test(s))v=+s.slice(0,3)*Math.pow(10,+s[3]);
+else return $('k-rout').innerHTML=msg('Inserisci 3 o 4 cifre, oppure un codice con R (es. 4R7).');
+$('k-rout').innerHTML=v===0?row('Valore','0 Ω (ponticello)',''):row('Valore',fmtR(v),'')}
+$('k-c').addEventListener('input',cap);$('k-r').addEventListener('input',smd);cap();smd();
+const ZS=[1.5,2.5,4,6,10,16,25,35,50,70,95,120],BR=[6,10,16,20,25,32,40,50,63,80,100,125];
+const ZT={A1:{2:[14.5,19.5,26,34,46,61,80,99,119,151,182,210],3:[13.5,18,24,31,42,56,73,89,108,136,164,188]},A2:{2:[14,18.5,25,32,43,57,75,92,110,139,167,192],3:[13,17.5,23,29,39,52,68,83,99,125,150,172]},B1:{2:[17.5,24,32,41,57,76,101,125,151,192,232,269],3:[15.5,21,28,36,50,68,89,110,134,171,207,239]},B2:{2:[16.5,23,30,38,52,69,90,111,133,168,201,232],3:[15,20,27,34,46,62,80,99,118,149,179,206]},C:{2:[19.5,27,36,46,63,85,112,138,168,213,258,299],3:[17.5,24,32,41,57,76,96,119,144,184,223,259]},E:{2:[22,30,40,51,70,94,119,148,180,232,282,328],3:[18.5,25,34,43,60,80,101,126,153,196,238,276]},D1:{2:[22,29,37,46,60,78,99,119,140,173,204,231],3:[18,24,30,38,50,64,82,98,116,143,169,192]},D2:{2:[26,34,44,56,73,95,121,146,173,213,252,287],3:[22,29,37,46,61,79,101,122,144,178,211,240]}};
+$('z-q').innerHTML=ZS.map(s=>`<option value="${s}">${String(s).replace('.',',')}</option>`).join('');$('z-q').value=2.5;
+const KTA={10:1.22,15:1.17,20:1.12,25:1.06,30:1,35:.94,40:.87,45:.79,50:.71,55:.61,60:.5},KTG={10:1.1,15:1.05,20:1,25:.95,30:.89,35:.84,40:.77,45:.71,50:.63},KG={1:1,2:.8,3:.7,4:.65,5:.6,6:.57,7:.54,8:.52,9:.5,12:.45,16:.41,20:.38};
+$('z-t').innerHTML=[10,15,20,25,30,35,40,45,50,55,60].map(t=>`<option value="${t}">${t}</option>`).join('');$('z-t').value=30;
+$('z-g').innerHTML=[1,2,3,4,5,6,7,8,9,12,16,20].map(g=>`<option value="${g}">${g}</option>`).join('');
+function por(){const gnd=$('z-p').value[0]==='D',kt=(gnd?KTG:KTA)[$('z-t').value]||(gnd?0.63:0.5),kg=gnd?1:KG[$('z-g').value],iz=ZT[$('z-p').value][$('z-s').value][ZS.indexOf(+$('z-q').value)]*kt*kg,Ib=num($('z-i').value),mx=BR.filter(b=>b<=iz).pop();
+let h=row('Portata corretta',fmt(iz,1),'A')+row('Fattore di correzione','×'+fmt(kt*kg,2),'')+row('Interruttore massimo',mx?String(mx):'meno di 6','A');
+if(Ib){const In=BR.find(b=>b>=Ib),ok=In&&In<=iz;
+h+=row('Interruttore consigliato',In?String(In):'oltre 125','A')+`<div class="row"><span>Con questa sezione</span><b class="${ok?'ok':'bad'}">${ok?'Adatta':'Sezione insufficiente'}</b></div>`}
+$('z-out').innerHTML=h}
+document.querySelectorAll('#t-por select,#t-por input').forEach(e=>e.addEventListener('input',por));por();
+$('z-p').addEventListener('change',()=>{$('z-t').value=$('z-p').value[0]==='D'?20:30;por()});
+function rif(){const P=num($('f-p').value),a=num($('f-a').value),d=num($('f-d').value),V=num($('f-v').value),tri=$('f-s').value==='3';
+if(!P||!V||!a||!d||a<=0||d>1||a>=d)return $('f-out').innerHTML=msg('Inserisci potenza e tensione. Il cos φ attuale deve essere minore di quello desiderato (massimo 1).');
+const Q=P*(Math.tan(Math.acos(a))-Math.tan(Math.acos(d))),C=Q*1e9/((tri?3:1)*2*Math.PI*50*V*V);
+$('f-out').innerHTML=row('Potenza dei condensatori',fmt(Q,2),'kVAR')+row(tri?'Capacità per ramo (triangolo)':'Capacità',fmt(C,1),'µF')}
+$('f-s').addEventListener('change',()=>{$('f-v').value=$('f-s').value==='3'?'400':'230'});
+document.querySelectorAll('#t-rif select,#t-rif input').forEach(e=>e.addEventListener('input',rif));rif();
+function luc(){const E=+$('l-e').value,f=num($('l-f').value),L=num($('l-l').value),W=num($('l-w').value);
+if(!f||!L||!W)return $('l-out').innerHTML=msg('Inserisci lunghezza, larghezza e flusso della lampada.');
+const S=L*W,F=E*S/(0.5*0.8);
+$('l-out').innerHTML=row('Superficie',fmt(S),'m²')+row('Flusso necessario',fmt(F,0),'lm')+row('Lampade necessarie',String(Math.ceil(F/f)),'')}
+document.querySelectorAll('#t-luc select,#t-luc input').forEach(e=>e.addEventListener('input',luc));luc();
+const IS=['Nessuna protezione','Corpi solidi ≥ 50 mm (dorso della mano)','Corpi solidi ≥ 12,5 mm (dita)','Corpi solidi ≥ 2,5 mm (attrezzi, fili)','Corpi solidi ≥ 1 mm (fili sottili)','Protetto contro la polvere','Totalmente protetto dalla polvere'];
+const IW=['Nessuna protezione','Gocce verticali','Gocce con inclinazione fino a 15°','Pioggia fino a 60°','Spruzzi da ogni direzione','Getti d’acqua','Getti potenti','Immersione temporanea','Immersione continua','Getti ad alta pressione e temperatura'];
+$('i-tab').innerHTML='<table><tr><th>1ª cifra</th><th>Corpi solidi</th></tr>'+IS.map((s,i)=>`<tr><td>${i}</td><td>${s}</td></tr>`).join('')+'</table><table><tr><th>2ª cifra</th><th>Acqua</th></tr>'+IW.map((s,i)=>`<tr><td>${i}</td><td>${s}</td></tr>`).join('')+'</table>';
+function ip(){const m=$('i-c').value.trim().toUpperCase().match(/^IP(\d)([0-9])$/);
+if(!m||+m[1]>6)return $('i-out').innerHTML=msg('Scrivi un codice come IP44 (prima cifra da 0 a 6, seconda da 0 a 9).');
+$('i-out').innerHTML=`<div class="row"><span>Solidi (${m[1]})</span></div><div>${IS[+m[1]]}</div><div class="row" style="margin-top:8px"><span>Acqua (${m[2]})</span></div><div>${IW[+m[2]]}</div>`}
+$('i-c').addEventListener('input',ip);ip();
+function mot(){const k=$('m-s').value==='3'?Math.sqrt(3):1,V=num($('m-v').value),P=num($('m-p').value),c=num($('m-c').value),e=num($('m-e').value);
+if(!V||!P||!c||!e||c>1||e>1)return $('m-out').innerHTML=msg('Inserisci tensione, potenza, cos φ e rendimento (da 0 a 1).');
+const I=P*1000/(e*k*V*c);
+$('m-out').innerHTML=row('Corrente nominale',fmt(I),'A')+row('Avviamento diretto',fmt(I*6,0)+' – '+fmt(I*8,0),'A')+row('Stella-triangolo',fmt(I*2,0)+' – '+fmt(I*2.7,0),'A')}
+$('m-s').addEventListener('change',()=>{$('m-v').value=$('m-s').value==='3'?'400':'230'});
+document.querySelectorAll('#t-mot select,#t-mot input').forEach(e=>e.addEventListener('input',mot));mot();
+$('s-q').innerHTML=ZS.map(s=>`<option value="${s}">${String(s).replace('.',',')}</option>`).join('');$('s-q').value=16;
+function icc(){const Sn=num($('s-s').value),u=num($('s-u').value),V=num($('s-v').value),L=num($('s-l').value)||0,S=+$('s-q').value;
+if(!Sn||!u||!V)return $('s-out').innerHTML=msg('Inserisci potenza, tensione di corto circuito e tensione.');
+const Zt=u/100*V*V/(Sn*1000),I0=V/(Math.sqrt(3)*Zt)/1000,I1=V/(Math.sqrt(3)*(Zt+0.018*L/S))/1000,pd=[3,4.5,6,10,15,25,36,50].find(b=>b>=I0);
+$('s-out').innerHTML=row('Ai morsetti del trasformatore',fmt(I0,2),'kA')+(L>0?row('A fine cavo',fmt(I1,2),'kA'):'')+row('Potere di interruzione minimo',pd?String(pd).replace('.',','):'oltre 50','kA')}
+document.querySelectorAll('#t-icc select,#t-icc input').forEach(e=>e.addEventListener('input',icc));icc();
+function pv(){let t=0;document.querySelectorAll('#q-rows .pv').forEach(r=>{const i=r.querySelectorAll('input');t+=(num(i[1].value)||0)*(num(i[2].value)||0)});
+const iva=+$('q-iva').value,iv=t*iva/100;$('q-out').innerHTML=row('Imponibile',fmt(t),'€')+row('IVA '+iva+'%',fmt(iv),'€')+row('Totale',fmt(t+iv),'€')}
+function pvAdd(){const d=document.createElement('div');d.className='pv';d.innerHTML='<input placeholder="Voce" aria-label="Voce"><input inputmode="decimal" placeholder="Q.tà" value="1" aria-label="Quantità"><input inputmode="decimal" placeholder="€" aria-label="Prezzo"><button aria-label="Elimina voce">×</button>';
+d.querySelector('button').onclick=()=>{d.remove();pv()};d.addEventListener('input',pv);$('q-rows').appendChild(d)}
+$('q-add').onclick=pvAdd;$('q-iva').addEventListener('input',pv);pvAdd();pv();
+function sig(){const[a,b]=$('a-t').value.split(',').map(Number),lo=num($('a-lo').value),hi=num($('a-hi').value),x=num($('a-x').value),y=num($('a-y').value),u=b===10?'V':'mA';
+if(lo===null||hi===null||hi===lo)return $('a-out').innerHTML=msg('Inserisci inizio scala e fondo scala diversi.');
+if(x!==null){const p=(x-a)/(b-a)*100;$('a-out').innerHTML=row('Valore misurato',fmt(lo+p/100*(hi-lo),3),'')+row('Percentuale',fmt(p,1),'%')+(a===4&&(x<3.6||x>21)?'<div class="bad">Fuori campo: probabile guasto o filo interrotto.</div>':'')}
+else if(y!==null){const p=(y-lo)/(hi-lo)*100;$('a-out').innerHTML=row('Segnale',fmt(a+p/100*(b-a),3),u)+row('Percentuale',fmt(p,1),'%')}
+else $('a-out').innerHTML=msg('Scrivi il segnale letto oppure il valore misurato.')}
+document.querySelectorAll('#t-str select,#t-str input').forEach(e=>{if(/^a-/.test(e.id))e.addEventListener('input',sig)});sig();
+const pt=T=>100*(1+3.9083e-3*T-5.775e-7*T*T+(T<0?-4.183e-12*(T-100)*T*T*T:0));
+function ptInv(R){let lo=-200,hi=850;if(R<pt(lo)||R>pt(hi))return null;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(pt(m)<R)lo=m;else hi=m}return(lo+hi)/2}
+const nf=x=>x.toLocaleString('it-IT',{maximumFractionDigits:2,useGrouping:false});
+function tmp(s){const v=num($('t-'+s).value);if(v===null)return;const c=s==='c'?v:s==='f'?(v-32)*5/9:s==='k'?v-273.15:ptInv(v);if(c===null)return;
+if(s!=='c')$('t-c').value=nf(c);if(s!=='f')$('t-f').value=nf(c*9/5+32);if(s!=='k')$('t-k').value=nf(c+273.15);if(s!=='r')$('t-r').value=(c>=-200&&c<=850)?nf(pt(c)):''}
+['c','f','k','r'].forEach(s=>$('t-'+s).addEventListener('input',()=>tmp(s)));
+const GAS=[['Aria',1.293],['Azoto',1.25],['Ossigeno',1.429],['Argon',1.784],['Anidride carbonica',1.977],['Metano',0.717],['Propano',2.01],['Idrogeno',0.0899],['Ammoniaca',0.771]];
+$('g-g').innerHTML=GAS.map((g,i)=>`<option value="${i}">${g[0]} (${String(g[1]).replace('.',',')} kg/Nm³)</option>`).join('');
+function gas(){const r=GAS[+$('g-g').value][1],x=num($('g-x').value);
+if(x===null)return $('g-out').innerHTML=msg('Inserisci il valore della portata.');
+$('g-out').innerHTML=$('g-d').value==='k'?row('Portata massica',fmt(x*r,3),'kg/h'):row('Portata normale',fmt(x/r,3),'Nm³/h')}
+['g-g','g-d','g-x'].forEach(id=>$(id).addEventListener('input',gas));gas();
+const GT=(h,r)=>`<div style="overflow-x:auto"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(a=>`<tr>${a.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const GL=t=>`<ul style="padding-left:20px;margin:6px 0">${t.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+$('u-tab').innerHTML='<h2 style="margin-top:0">Misuratori di portata</h2>'+GT(['Tipo','Adatto a','Da sapere'],[['Elettromagnetico','Liquidi conduttivi','Non misura gas né oli non conduttivi. Tubo sempre pieno.'],['Coriolis','Liquidi e gas','Misura massa e densità, molto preciso ma costoso.'],['Vortex','Vapore, gas, liquidi','Non adatto alle portate molto basse.'],['Turbina','Liquidi puliti e gas','Parti mobili soggette a usura.'],['Ultrasuoni','Liquidi puliti','Esistono versioni da applicare all’esterno del tubo.'],['Pressione differenziale','Gas, vapore, liquidi','Orifizio o Venturi: serve compensare pressione e temperatura.'],['Rotametro','Liquidi e gas, lettura locale','Semplice, va montato in verticale.'],['Termico massico','Gas','Misura direttamente la massa, utile per i Nm³/h.']])
++'<h2>Sonde di temperatura</h2>'+GT(['Tipo','Campo indicativo','Note'],[['Pt100','−200 … 600 °C','Precisa e stabile, a 2, 3 o 4 fili.'],['Termocoppia K','−200 … 1200 °C','La più diffusa, guaina verde.'],['Termocoppia J','−40 … 750 °C','Guaina nera.'],['Termocoppia T','−200 … 350 °C','Guaina marrone.'],['Termocoppia N','−200 … 1200 °C','Guaina rosa.'],['Termocoppia R / S','0 … 1600 °C','Guaina arancio, alte temperature.']])
++'<p class="note">Colori secondo IEC; con la norma americana (ANSI) sono diversi.</p>'
++'<h2>Come misurare: temperatura</h2>'+GL(['Scegli la sonda in base a campo di misura e precisione.','Immergi la sonda abbastanza: regola comune almeno 10 volte il diametro della guaina.','Pt100: con cavi lunghi usa 3 o 4 fili, per ridurre l’errore dei cavi.','Termocoppia: usa cavo di compensazione dello stesso tipo e rispetta la polarità.','Aspetta che la lettura si stabilizzi prima di annotarla.'])
++'<h2>Come misurare: portata</h2>'+GL(['Controlla fluido, pressione, temperatura e portata minima e massima prima di scegliere.','Rispetta i tratti rettilinei del costruttore; regola comune 10 diametri a monte e 5 a valle.','Per i liquidi il tubo deve essere sempre pieno, senza bolle d’aria.','Per i gas distingui sempre condizioni normali (Nm³) e condizioni di esercizio.','Dopo l’installazione verifica lo zero con flusso fermo.'])
++'<h2>Come misurare: 4–20 mA</h2>'+GL(['Misura la corrente con il multimetro in serie, aprendo il circuito.','4 mA è l’inizio scala, 20 mA il fondo scala.','Sotto 3,6 mA o sopra 21 mA di solito indica guasto (NAMUR NE43).','Controlla alimentazione del loop (spesso 24 V DC) e polarità.','Prima di aprire un loop verifica che non comandi sicurezze o parti in funzione.']);
+const PU=[['bar',1e5],['mbar',100],['kPa',1000],['MPa',1e6],['psi',6894.757],['atm',101325],['kgf/cm²',98066.5],['mmH₂O',9.80665],['mmHg',133.322]];
+$('b-u').innerHTML=PU.map((u,i)=>`<option value="${i}">${u[0]}</option>`).join('');
+function prs(){const x=num($('b-x').value);if(x===null)return $('b-out').innerHTML=msg('Inserisci un valore di pressione.');
+const pa=x*PU[+$('b-u').value][1];$('b-out').innerHTML=PU.map(u=>row(u[0],fmt(pa/u[1],4),'')).join('')}
+['b-x','b-u'].forEach(id=>$(id).addEventListener('input',prs));prs();
+const FL=[['Acqua',1000],['Acqua di mare',1025],['Gasolio',840],['Olio lubrificante',880],['Digestato',1030],['Liquame zootecnico',1020]];
+$('h-f').innerHTML=FL.map((f,i)=>`<option value="${i}">${f[0]} (${f[1]} kg/m³)</option>`).join('');
+function liv(){const r=FL[+$('h-f').value][1],x=num($('h-x').value);if(x===null)return $('h-out').innerHTML=msg('Inserisci il valore.');
+$('h-out').innerHTML=$('h-d').value==='h'?row('Altezza del liquido',fmt(x*100/(r*9.80665),3),'m'):row('Pressione',fmt(x*r*9.80665/100,2),'mbar')}
+['h-f','h-d','h-x'].forEach(id=>$(id).addEventListener('input',liv));liv();
+$('u-tab').innerHTML+='<h2>Misuratori di pressione</h2>'+GT(['Tipo','Uso','Da sapere'],[['Manometro a molla (Bourdon)','Lettura locale','Proteggilo da picchi e pulsazioni con uno smorzatore.'],['Trasmettitore di pressione','Segnale 4–20 mA','Stessa scala del manometro, ma legge il PLC.'],['Pressione relativa','Rispetto all’atmosfera','La più usata negli impianti.'],['Pressione assoluta','Rispetto al vuoto','Serve per vuoto e per i gas in calcoli precisi.'],['Pressione differenziale','Tra due punti','Usata per filtri, portata e livello.']])
++'<h2>Misuratori di livello</h2>'+GT(['Tipo','Adatto a','Da sapere'],[['Galleggiante','Liquidi puliti','Semplice, come interruttore o misura continua.'],['Pressione idrostatica','Serbatoi e pozzi','Serve densità costante del liquido.'],['Radar','Liquidi e solidi','Senza contatto, poco sensibile a vapori e temperatura.'],['Ultrasuoni','Liquidi e solidi','Senza contatto, ma schiuma, vapori e polvere lo disturbano.'],['Capacitivo','Liquidi e solidi','A sonda: lo sporco sulla sonda può falsare la misura.'],['A vibrazione (forca)','Livello alto o basso','Solo allarme puntuale, non misura continua.']])
++'<h2>Come misurare: pressione</h2>'+GL(['Il fondo scala deve superare la pressione massima: regola comune circa 1,3–1,5 volte la pressione di lavoro.','Prima di smontare uno strumento chiudi e scarica la pressione.','Usa una valvola di intercettazione o un manifold per tarare senza fermare l’impianto.','Con vapore o fluidi caldi monta un sifone per proteggere lo strumento.','Controlla lo zero con la pressione scaricata.'])
++'<h2>Come misurare: livello</h2>'+GL(['Installa lontano da ingressi del flusso e dalle pale dell’agitatore.','Con radar e ultrasuoni controlla la zona cieca vicino al sensore.','Con la pressione idrostatica verifica che la densità non cambi (temperatura, miscele).','Prevedi sempre un allarme di livello alto e basso indipendente dalla misura continua.']);
+const H=['Pin','Colore','Funzione'];
+const fe=[['1','TX+'],['2','TX−'],['3','RX+'],['4','Solo Gigabit / PoE'],['5','Solo Gigabit / PoE'],['6','RX−'],['7','Solo Gigabit / PoE'],['8','Solo Gigabit / PoE']];
+const pins=[
+{n:'Ethernet RJ45 – T568B',h:H,r:[['1','bianco/arancio'],['2','arancio'],['3','bianco/verde'],['4','blu'],['5','bianco/blu'],['6','verde'],['7','bianco/marrone'],['8','marrone']].map((x,i)=>[...x,fe[i][1]]),t:'Il più usato in Italia. Pin numerati da sinistra con la clip rivolta verso il basso e i contatti verso di te. Cavo diretto: T568B da entrambi i lati.'},
+{n:'Ethernet RJ45 – T568A',h:H,r:[['1','bianco/verde'],['2','verde'],['3','bianco/arancio'],['4','blu'],['5','bianco/blu'],['6','arancio'],['7','bianco/marrone'],['8','marrone']].map((x,i)=>[...x,fe[i][1]]),t:'Cavo cross: T568A su un capo e T568B sull’altro (oggi le schede di rete di solito si adattano da sole).'},
+{n:'USB-A 2.0',h:H,r:[['1','rosso','VBUS +5 V'],['2','bianco','D−'],['3','verde','D+'],['4','nero','GND']],t:'Colori standard dei cavi USB 2.0; possono variare nei cavi economici.'},
+{n:'XLR 3 poli (audio)',h:['Pin','Segnale','Note'],r:[['1','Massa / schermo',''],['2','Caldo (+)','Fase diretta'],['3','Freddo (−)','Fase invertita']],t:'Collegamento bilanciato standard AES14.'},
+{n:'Jack 3,5 / 6,3 mm',h:['Contatto','Stereo','Mono bilanciato'],r:[['Tip (punta)','Sinistro','Caldo (+)'],['Ring (anello)','Destro','Freddo (−)'],['Sleeve (manicotto)','Massa','Massa']],t:'Il jack mono sbilanciato ha solo punta (segnale) e manicotto (massa).'},
+{n:'Telefono RJ11 / RJ12',h:['Pin','Funzione',''],r:[['3','Linea 1 (a)',''],['4','Linea 1 (b)',''],['2','Linea 2 (a)','solo 6P4C'],['5','Linea 2 (b)','solo 6P4C']],t:'Per una linea singola bastano i due pin centrali (3 e 4).'},
+{n:'RS485 (Modbus)',h:['Segnale','Funzione',''],r:[['A (D−)','Dato negativo',''],['B (D+)','Dato positivo',''],['GND','Riferimento / schermo','']],t:'Le sigle A/B sono invertite tra alcuni costruttori: verifica sempre sul manuale del dispositivo.'},
+{n:'HDMI tipo A (19 pin)',h:['Pin','Segnale','Gruppo'],r:[['1','TMDS Data2+','Dati 2'],['2','TMDS Data2 schermo','Dati 2'],['3','TMDS Data2−','Dati 2'],['4','TMDS Data1+','Dati 1'],['5','TMDS Data1 schermo','Dati 1'],['6','TMDS Data1−','Dati 1'],['7','TMDS Data0+','Dati 0'],['8','TMDS Data0 schermo','Dati 0'],['9','TMDS Data0−','Dati 0'],['10','TMDS Clock+','Clock'],['11','TMDS Clock schermo','Clock'],['12','TMDS Clock−','Clock'],['13','CEC','Controllo'],['14','Riservato (utility / HEC)','Controllo'],['15','SCL (DDC)','Controllo'],['16','SDA (DDC)','Controllo'],['17','Massa DDC / CEC','Controllo'],['18','+5 V','Alimentazione'],['19','Hot Plug Detect','Alimentazione']],t:'Numerazione vista dal lato dei contatti del connettore. Il pin 14 cambia funzione nelle versioni con Ethernet o ARC.'},
+{n:'DB9 RS232 (DTE)',h:['Pin','Segnale','Significato'],r:[['1','DCD','Rilevata portante'],['2','RXD','Ricezione dati'],['3','TXD','Trasmissione dati'],['4','DTR','Terminale pronto'],['5','GND','Massa'],['6','DSR','Modem pronto'],['7','RTS','Richiesta di invio'],['8','CTS','Pronto a inviare'],['9','RI','Indicatore di chiamata']],t:'Cavo null modem (PC con PC): incrocia 2↔3, 7↔8 e 4↔6; la massa (5) resta diretta. Il cavo diretto collega ogni pin con il suo corrispondente.'},
+{n:'SCART (21 pin)',h:['Pin','Segnale','Tipo'],r:[['1','Audio uscita destro','Audio'],['2','Audio ingresso destro','Audio'],['3','Audio uscita sinistro / mono','Audio'],['4','Massa audio','Massa'],['5','Massa blu','Massa'],['6','Audio ingresso sinistro / mono','Audio'],['7','Ingresso blu (RGB)','Video'],['8','Commutazione AV (status)','Controllo'],['9','Massa verde','Massa'],['10','Dati 2 (clock)','Controllo'],['11','Ingresso verde (RGB)','Video'],['12','Dati 1 (riservato)','Controllo'],['13','Massa rosso','Massa'],['14','Massa dati','Massa'],['15','Ingresso rosso (RGB) / crominanza','Video'],['16','Fast blanking','Controllo'],['17','Massa video composito','Massa'],['18','Massa blanking','Massa'],['19','Uscita video composito','Video'],['20','Ingresso video composito / luminanza','Video'],['21','Schermo / massa connettore','Massa']],t:'Il pin 8 comanda la commutazione automatica del televisore: circa 12 V per AV a 16:9 e 6 V per 4:3.'},
+{n:'PoE telecamere IP – pin RJ45',h:['Pin','Colore T568B','Modo A (af/at)','Modo B (af/at)','PoE passivo'],r:[['1','bianco/arancio','Dati + alim.','Dati','Dati'],['2','arancio','Dati + alim.','Dati','Dati'],['3','bianco/verde','Dati + alim.','Dati','Dati'],['4','blu','Libero (Gigabit)','Alim.','+ (positivo)'],['5','bianco/blu','Libero (Gigabit)','Alim.','+ (positivo)'],['6','verde','Dati + alim.','Dati','Dati'],['7','bianco/marrone','Libero (Gigabit)','Alim.','− (negativo)'],['8','marrone','Libero (Gigabit)','Alim.','− (negativo)']],t:'Nel PoE standard (802.3af/at) lo switch negozia la potenza e la polarità è gestita dal dispositivo. Il PoE passivo invece manda tensione fissa (12, 24 o 48 V) senza negoziazione: non collegarlo mai a una porta o a un apparecchio non predisposto, perché può danneggiarlo. Controlla sempre la polarità sul manuale.'},
+{n:'PoE – standard e potenze',h:['Standard','Dal switch','Alla telecamera','Coppie'],r:[['802.3af (Tipo 1)','15,4 W','12,95 W','2'],['802.3at / PoE+ (Tipo 2)','30 W','25,5 W','2'],['802.3bt (Tipo 3)','60 W','51 W','4'],['802.3bt (Tipo 4)','90 W','71,3 W','4']],t:'Tensione sul cavo da 44 a 57 V. Con i cavi lunghi (fino a 100 m) una parte della potenza si perde: usa cavo in rame puro, non CCA.'},
+{n:'Telecamere analogiche – BNC e 12 V',h:['Connettore','Contatto','Funzione'],r:[['BNC','Pin centrale','Segnale video'],['BNC','Calza esterna','Massa e schermo'],['Jack DC 5,5×2,1 mm','Centrale','+12 V'],['Jack DC 5,5×2,1 mm','Esterno','− (massa)']],t:'Lo standard più diffuso è il jack con centrale positivo, ma controlla sempre la polarità stampata sull’alimentatore. Con i balun su cavo UTP la coppia usata per video e alimentazione cambia da costruttore a costruttore.'},
+{n:'Spina CEE trifase 3P+N+E (5 poli)',h:['Polo','Funzione','Conduttore (CEI)'],r:[['L1','Fase 1','marrone'],['L2','Fase 2','nero'],['L3','Fase 3','grigio'],['N','Neutro','blu chiaro'],['PE','Terra','giallo-verde']],t:'Le spine CEE a 5 poli per 400 V hanno il colore rosso (blu per 230 V). Prima di collegare motori controlla la sequenza delle fasi con un cercafase: se è invertita il motore gira al contrario.'},
+{n:'VGA (DE-15)',h:['Pin','Segnale','Tipo'],r:[['1','Rosso','Video'],['2','Verde','Video'],['3','Blu','Video'],['4','ID2 (riservato)','Controllo'],['5','Massa','Massa'],['6','Massa rosso','Massa'],['7','Massa verde','Massa'],['8','Massa blu','Massa'],['9','+5 V (DDC)','Alimentazione'],['10','Massa sync','Massa'],['11','ID0','Controllo'],['12','SDA (DDC)','Controllo'],['13','Sync orizzontale','Sync'],['14','Sync verticale','Sync'],['15','SCL (DDC)','Controllo']],t:'Connettore a 3 file di 5 pin, numerazione vista dal lato dei contatti.'},
+{n:'M12 sensori industriali (4 pin)',h:['Pin','Colore','Funzione'],r:[['1','marrone','+24 V'],['2','bianco','Segnale 2 / uscita secondaria'],['3','blu','0 V'],['4','nero','Uscita segnale']],t:'Codifica A, la più comune per i sensori. Nei connettori a 5 pin il pin 5 (grigio) è la terra o un segnale aggiuntivo. Per i sensori a 3 fili si usano i pin 1, 3 e 4.'},
+{n:'Colori conduttori impianti (CEI)',h:['Funzione','Colore',''],r:[['Fase','marrone, nero o grigio',''],['Neutro','blu chiaro',''],['Protezione (PE)','giallo-verde','']],t:'Il giallo-verde è riservato solo al conduttore di protezione.'}
+];
+$('n-s').innerHTML=pins.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('');
+function pin(){const p=pins[+$('n-s').value];$('n-out').innerHTML=`<table><tr>${p.h.map(x=>`<th>${x}</th>`).join('')}</tr>${p.r.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table><p class="note">${p.t}</p>`}
+$('n-s').addEventListener('change',pin);pin();
+[['o-',ohm],['p-',pot],['c-',cav],['v-',con]].forEach(([p,f])=>{document.querySelectorAll('#t-'+{'o-':'ohm','p-':'pot','c-':'cav','v-':'con'}[p]+' input,#t-'+{'o-':'ohm','p-':'pot','c-':'cav','v-':'con'}[p]+' select').forEach(e=>e.addEventListener('input',f));f()});
+$('p-s').addEventListener('change',()=>{$('p-v').value=$('p-s').value==='3'?'400':'230';pot()});
+$('c-s').addEventListener('change',()=>{$('c-v').value=$('c-s').value==='3'?'400':'230';cav()});
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
